@@ -73,7 +73,7 @@ class CountdownManagerTest {
 
         assertEquals(List.of("Expired scheduled"), aborts);
         assertEquals("Next scheduled", manager.activeState().orElseThrow().reason());
-        assertEquals(List.of("started:Expired scheduled", "started:Next scheduled"), publisher.events);
+        assertEquals(List.of("started:Expired scheduled", "cancelled:Expired scheduled", "started:Next scheduled"), publisher.events);
     }
 
     private static CountdownManager newManager(

@@ -156,7 +156,7 @@ public final class CountdownManager {
             this.activeState = null;
             boolean restartStarted = Boolean.TRUE.equals(this.restartExecutor.apply(state));
             if (!restartStarted) {
-                this.nextAfterCancellation.apply(state).ifPresent(this::startScheduled);
+                rescheduleCancelled(state);
             }
             return;
         }
