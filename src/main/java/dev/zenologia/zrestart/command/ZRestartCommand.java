@@ -195,7 +195,7 @@ public final class ZRestartCommand {
             return;
         }
 
-        Optional<CountdownState> cancelled = plugin.countdownManager().cancelActive();
+        Optional<CountdownState> cancelled = plugin.countdownManager().stopAndReschedule();
         if (cancelled.isEmpty()) {
             plugin.renderer().send(sender, "stop.no-active-countdown", PlaceholderContext.empty());
             return;
@@ -212,10 +212,6 @@ public final class ZRestartCommand {
         );
         plugin.renderer().send(sender, "stop.cancelled", PlaceholderContext.empty());
         showCommandPopup(plugin, "stop.popup-title", "stop.popup-subtitle", placeholders);
-
-        plugin.scheduleService()
-            .afterCancellation(now, cancelledState)
-            .ifPresent(plugin.countdownManager()::startScheduled);
     }
 
     private void handleReload(ZRestartPlugin plugin, CommandSender sender, String tail) {

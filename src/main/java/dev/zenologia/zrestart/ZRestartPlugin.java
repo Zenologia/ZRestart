@@ -9,7 +9,6 @@ import dev.zenologia.zrestart.config.ReloadDecider;
 import dev.zenologia.zrestart.config.RestartConfig;
 import dev.zenologia.zrestart.api.ZRestartApi;
 import dev.zenologia.zrestart.countdown.CountdownManager;
-import dev.zenologia.zrestart.countdown.CountdownState;
 import dev.zenologia.zrestart.countdown.WarningDispatcher;
 import dev.zenologia.zrestart.display.BossBarDisplay;
 import dev.zenologia.zrestart.display.ChatDisplay;
@@ -130,14 +129,14 @@ public final class ZRestartPlugin extends JavaPlugin {
 
         this.restartEventPublisher = new BukkitRestartEventPublisher();
         this.restartExecutor = new RestartExecutor(this, this.renderer, this.timeFormatter, this.restartEventPublisher);
+        this.scheduleService = new ScheduleService(new ScheduleParser(), new NextRestartCalculator(), this.renderer);
         this.countdownManager = new CountdownManager(
             this,
             this.warningDispatcher,
             this.restartExecutor::execute,
             this.restartEventPublisher,
-            this::rescheduleAfterAbortedExecution
+            state -> this.scheduleService.afterCancellation(Instant.now(), state)
         );
-        this.scheduleService = new ScheduleService(new ScheduleParser(), new NextRestartCalculator(), this.renderer);
         this.restartScriptChecker = new RestartScriptChecker(this, this.renderer);
         registerApi();
 
@@ -165,12 +164,6 @@ public final class ZRestartPlugin extends JavaPlugin {
             Bukkit.getServicesManager().unregister(ZRestartApi.class, this.apiProvider);
             this.apiProvider = null;
         }
-    }
-
-    private void rescheduleAfterAbortedExecution(CountdownState state) {
-        this.scheduleService
-            .afterCancellation(Instant.now(), state)
-            .ifPresent(this.countdownManager::startScheduled);
     }
 
     public void reloadFromCommand(CommandSender sender) {

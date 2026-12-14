@@ -12,14 +12,14 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class CountdownManagerTest {
     @Test
     void manualReplacementPublishesCancellationBeforeNewStart() {
         RecordingPublisher publisher = new RecordingPublisher();
-        CountdownManager manager = newManager(publisher, state -> true, state -> {
-        });
+        CountdownManager manager = newManager(publisher, state -> true, state -> Optional.empty());
 
         manager.startManual(Duration.ofMinutes(10), "First");
         manager.startManual(Duration.ofMinutes(5), "Second");
@@ -31,8 +31,7 @@ class CountdownManagerTest {
     @Test
     void scheduledReplacementPublishesCancellationBeforeNewStart() {
         RecordingPublisher publisher = new RecordingPublisher();
-        CountdownManager manager = newManager(publisher, state -> true, state -> {
-        });
+        CountdownManager manager = newManager(publisher, state -> true, state -> Optional.empty());
 
         manager.startScheduled(nextRestart("Old scheduled", Instant.now().plus(Duration.ofMinutes(10))));
         assertTrue(manager.cancelActive().isPresent());
@@ -43,33 +42,46 @@ class CountdownManagerTest {
     }
 
     @Test
+    void updatesProjectionBeforeCancellationAndStartsReplacementAfterwards() {
+        RecordingPublisher publisher = new RecordingPublisher();
+        CountdownManager manager = newManager(publisher, state -> true, state -> {
+            publisher.events.add("projection:Second");
+            return Optional.of(nextRestart("Second", Instant.now().plusSeconds(120)));
+        });
+        manager.startScheduled(nextRestart("First", Instant.now().plusSeconds(60)));
+
+        manager.stopAndReschedule();
+
+        assertEquals(List.of("started:First", "projection:Second", "cancelled:First", "started:Second"), publisher.events);
+    }
+
+    @Test
     void abortedExecutionAllowsHandlerToStartNextScheduledCountdown() {
         RecordingPublisher publisher = new RecordingPublisher();
         List<String> aborts = new ArrayList<>();
-        CountdownManager[] holder = new CountdownManager[1];
-        holder[0] = newManager(
+        CountdownManager manager = newManager(
             publisher,
             state -> false,
             state -> {
                 aborts.add(state.reason());
-                holder[0].startScheduled(nextRestart("Next scheduled", Instant.now().plus(Duration.ofMinutes(30))));
+                return Optional.of(nextRestart("Next scheduled", Instant.now().plus(Duration.ofMinutes(30))));
             }
         );
 
-        holder[0].startScheduled(nextRestart("Expired scheduled", Instant.now().minus(Duration.ofSeconds(1))));
-        holder[0].tick();
+        manager.startScheduled(nextRestart("Expired scheduled", Instant.now().minus(Duration.ofSeconds(1))));
+        manager.tick();
 
         assertEquals(List.of("Expired scheduled"), aborts);
-        assertEquals("Next scheduled", holder[0].activeState().orElseThrow().reason());
+        assertEquals("Next scheduled", manager.activeState().orElseThrow().reason());
         assertEquals(List.of("started:Expired scheduled", "started:Next scheduled"), publisher.events);
     }
 
     private static CountdownManager newManager(
         RecordingPublisher publisher,
         java.util.function.Function<CountdownState, Boolean> restartExecutor,
-        java.util.function.Consumer<CountdownState> abortHandler
+        java.util.function.Function<CountdownState, Optional<NextRestart>> nextAfterCancellation
     ) {
-        return new CountdownManager(null, new WarningDispatcher(), restartExecutor, publisher, abortHandler);
+        return new CountdownManager(null, new WarningDispatcher(), restartExecutor, publisher, nextAfterCancellation);
     }
 
     private static NextRestart nextRestart(String reason, Instant instant) {
