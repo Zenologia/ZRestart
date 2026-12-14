@@ -447,8 +447,8 @@ For a full admin-friendly verification pass, see [TESTING.md](./TESTING.md).
 ## 👤 Author
 
 - **Zenologia**
-- [GitHub Repository]https://github.com/Zenologia/ZRestart
-- [License]https://github.com/Zenologia/ZRestart/blob/main/LICENSE
+- [GitHub Repository](https://github.com/Zenologia/ZRestart)
+- [License](LICENSE)
 
 ---
 

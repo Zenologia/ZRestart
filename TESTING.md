@@ -280,5 +280,5 @@ Expected results:
 ## 👤 Author
 
 - **Zenologia**
-- [GitHub Repository](REPO_LINK_PLACEHOLDER)
-- [License](LICENSE_LINK_PLACEHOLDER)
+- [GitHub Repository](https://github.com/Zenologia/ZRestart)
+- [License](LICENSE)
