@@ -43,6 +43,21 @@ class ZRestartApiProviderTest {
     }
 
     @Test
+    void delayMovesTheTargetWithoutChangingTheOriginalDuration() {
+        CountdownState state = new CountdownState(
+            CountdownType.MANUAL, NOW.plusSeconds(600), Duration.ofMinutes(10), "", null
+        );
+        RestartCountdown before = RestartSnapshots.fromState(state);
+        state.delay(Duration.ofMinutes(5), NOW);
+        RestartCountdown after = RestartSnapshots.fromState(state);
+
+        assertEquals(before.id(), after.id());
+        assertEquals(before.totalDuration(), after.totalDuration());
+        assertEquals(NOW.plusSeconds(900), after.targetTime());
+        assertEquals(900L, state.totalSeconds());
+    }
+
+    @Test
     void mapsScheduledCountdownStateToPublicSnapshot() {
         ScheduleEntry entry = new ScheduleEntry(
             ScheduleDay.DAILY,

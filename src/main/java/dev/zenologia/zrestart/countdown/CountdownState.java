@@ -16,6 +16,7 @@ public final class CountdownState {
     private final String reason;
     private final ScheduleEntry scheduleEntry;
     private final Set<Long> firedWarnings = new HashSet<>();
+    private final Duration originalDuration;
     private Instant target;
     private long totalSeconds;
     private boolean executing;
@@ -24,6 +25,7 @@ public final class CountdownState {
         this.id = IDS.incrementAndGet();
         this.type = type;
         this.target = target;
+        this.originalDuration = totalDuration.isNegative() ? Duration.ZERO : totalDuration;
         this.totalSeconds = Math.max(1L, totalDuration.toSeconds());
         this.reason = reason;
         this.scheduleEntry = scheduleEntry;
@@ -39,6 +41,10 @@ public final class CountdownState {
 
     public Instant target() {
         return this.target;
+    }
+
+    public Duration originalDuration() {
+        return this.originalDuration;
     }
 
     public long totalSeconds() {
