@@ -51,7 +51,8 @@ public final class ScheduleService {
             }
             return recalculate(now);
         }
-        Instant after = cancelled.target();
+        // A delay changes the countdown target, but not its original schedule slot.
+        Instant after = this.nextRestart.map(NextRestart::instant).orElse(now);
         return recalculateAfter(now, after.isAfter(now) ? after : now);
     }
 

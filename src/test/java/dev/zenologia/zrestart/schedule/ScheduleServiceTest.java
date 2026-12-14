@@ -40,6 +40,14 @@ class ScheduleServiceTest {
     }
 
     @Test
+    void cancellingDelayedRestartKeepsTheNextSlot() {
+        this.scheduled.delay(Duration.ofHours(2), NOW);
+        NextRestart next = this.service.afterCancellation(NOW, this.scheduled).orElseThrow();
+
+        assertEquals(Instant.parse("2026-05-01T04:32:00Z"), next.instant());
+    }
+
+    @Test
     void stoppingManualCountdownRecalculatesIfCachedTimePassed() {
         CountdownState manual = new CountdownState(CountdownType.MANUAL, NOW.plusSeconds(7200), Duration.ofHours(2), "", null);
         NextRestart next = this.service.afterCancellation(NOW.plusSeconds(3600), manual).orElseThrow();
