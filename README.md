@@ -103,8 +103,15 @@ For plugin maintainers:
 
 ---
 
-Full list of timezones: 
+## Timezone examples
 
+For the full list, run `jshell` from the same JDK as your server and enter:
+
+```java
+java.time.ZoneId.getAvailableZoneIds().stream().sorted().forEach(System.out::println)
+```
+
+```text
 Etc/GMT+12
 Pacific/Pago_Pago
 Pacific/Niue
@@ -196,6 +203,7 @@ Pacific/Auckland
 Pacific/Chatham
 Pacific/Tongatapu
 Pacific/Kiritimati
+```
 
 ## Configuration (`config.yml`)
 
