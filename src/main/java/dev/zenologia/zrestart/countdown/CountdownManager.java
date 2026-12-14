@@ -11,6 +11,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.scheduler.BukkitTask;
 
 public final class CountdownManager {
+    private static final Instant LAST_TARGET = Instant.ofEpochMilli(Long.MAX_VALUE);
+
     private final ZRestartPlugin plugin;
     private final WarningDispatcher warningDispatcher;
     private final Function<CountdownState, Boolean> restartExecutor;
@@ -62,27 +64,35 @@ public final class CountdownManager {
         this.eventPublisher.countdownStarted(this.activeState);
     }
 
-    public void startManual(Duration duration, String reason) {
+    public boolean startManual(Duration duration, String reason) {
+        Instant now = Instant.now();
+        if (duration.compareTo(Duration.between(now, LAST_TARGET)) > 0) {
+            return false;
+        }
+        Instant target = now.plus(duration);
         CountdownState replaced = this.activeState;
         if (replaced != null && !replaced.executing()) {
             this.warningDispatcher.clear();
             this.eventPublisher.countdownCancelled(replaced);
         }
 
-        Instant now = Instant.now();
         this.activeState = new CountdownState(
             CountdownType.MANUAL,
-            now.plus(duration),
+            target,
             duration,
             reason,
             null
         );
         this.warningDispatcher.clear();
         this.eventPublisher.countdownStarted(this.activeState);
+        return true;
     }
 
     public boolean delay(Duration duration) {
         if (this.activeState == null || this.activeState.executing()) {
+            return false;
+        }
+        if (duration.compareTo(Duration.between(this.activeState.target(), LAST_TARGET)) > 0) {
             return false;
         }
         Instant now = Instant.now();

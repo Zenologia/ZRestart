@@ -123,18 +123,17 @@ public final class ZRestartCommand {
 
         DurationParser.LeadingParseResult parsed = plugin.durationParser().parseLeading(tail);
         if (!parsed.successful()) {
-            plugin.renderer().send(
-                sender,
-                "now.invalid-interval",
-                PlaceholderContext.builder().put("error", parsed.error()).build()
-            );
+            invalidDuration(plugin, sender, "now.invalid-interval", parsed.error());
             return;
         }
 
         String reason = parsed.remainder().isBlank()
             ? plugin.currentConfig().formatting().emptyReason()
             : parsed.remainder().trim();
-        plugin.countdownManager().startManual(parsed.duration(), reason);
+        if (!plugin.countdownManager().startManual(parsed.duration(), reason)) {
+            invalidDuration(plugin, sender, "now.invalid-interval", plugin.durationParser().tooLarge());
+            return;
+        }
         CountdownState state = plugin.countdownManager().activeState().orElseThrow();
         PlaceholderContext placeholders = DisplayPlaceholders.countdown(
             state,
@@ -161,16 +160,16 @@ public final class ZRestartCommand {
 
         DurationParser.ParseResult parsed = plugin.durationParser().parse(tail);
         if (!parsed.successful()) {
-            plugin.renderer().send(
-                sender,
-                "delay.invalid-interval",
-                PlaceholderContext.builder().put("error", parsed.error()).build()
-            );
+            invalidDuration(plugin, sender, "delay.invalid-interval", parsed.error());
             return;
         }
 
-        if (!plugin.countdownManager().delay(parsed.duration())) {
+        if (plugin.countdownManager().activeState().isEmpty()) {
             plugin.renderer().send(sender, "delay.no-active-countdown", PlaceholderContext.empty());
+            return;
+        }
+        if (!plugin.countdownManager().delay(parsed.duration())) {
+            invalidDuration(plugin, sender, "delay.invalid-interval", plugin.durationParser().tooLarge());
             return;
         }
 
@@ -235,6 +234,10 @@ public final class ZRestartCommand {
             PlaceholderContext.builder().put("permission", permission).build()
         );
         return false;
+    }
+
+    private void invalidDuration(ZRestartPlugin plugin, CommandSender sender, String path, String error) {
+        plugin.renderer().send(sender, path, PlaceholderContext.builder().put("error", error).build());
     }
 
     private void invalidUsage(ZRestartPlugin plugin, CommandSender sender, String usage) {

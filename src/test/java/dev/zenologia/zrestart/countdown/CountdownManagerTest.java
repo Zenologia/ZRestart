@@ -1,6 +1,7 @@
 package dev.zenologia.zrestart.countdown;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.zenologia.zrestart.internal.RestartEventPublisher;
@@ -26,6 +27,21 @@ class CountdownManagerTest {
         assertEquals(1L, state.remainingSecondsCeil(state.target().minusNanos(1)));
         assertEquals(0L, state.remainingSecondsCeil(state.target()));
         assertEquals(0L, state.remainingSecondsCeil(state.target().plusNanos(1)));
+    }
+
+    @Test
+    void rejectsInvalidTargetsWithoutCancellingOrDelayingTheCurrentCountdown() {
+        RecordingPublisher publisher = new RecordingPublisher();
+        CountdownManager manager = newManager(publisher, state -> true, state -> Optional.empty());
+        manager.startManual(Duration.ofMinutes(10), "First");
+        Instant target = manager.activeState().orElseThrow().target();
+
+        for (long seconds : List.of(10_000_000_000_000_000L, Long.MAX_VALUE)) {
+            assertFalse(manager.startManual(Duration.ofSeconds(seconds), "Invalid"));
+            assertFalse(manager.delay(Duration.ofSeconds(seconds)));
+            assertEquals(target, manager.activeState().orElseThrow().target());
+        }
+        assertEquals(List.of("started:First"), publisher.events);
     }
 
     @Test

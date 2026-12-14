@@ -12,6 +12,10 @@ public final class DurationParser {
     private static final Pattern HOUR_MINUTE = Pattern.compile("(\\d+):(\\d{1,2})");
     private static final Pattern READABLE_PART = Pattern.compile("(\\d+)([hmsHMS])");
 
+    public String tooLarge() {
+        return "Duration is too large.";
+    }
+
     public ParseResult parse(String input) {
         if (input == null || input.trim().isEmpty()) {
             return ParseResult.failure("Duration is required.");
@@ -58,7 +62,7 @@ public final class DurationParser {
             }
             return ParseResult.success(Duration.ofSeconds(seconds));
         } catch (NumberFormatException ex) {
-            return ParseResult.failure("Duration is too large.");
+            return ParseResult.failure(tooLarge());
         }
     }
 
@@ -75,7 +79,7 @@ public final class DurationParser {
             }
             return ParseResult.success(Duration.ofSeconds(seconds));
         } catch (NumberFormatException | ArithmeticException ex) {
-            return ParseResult.failure("Duration is too large.");
+            return ParseResult.failure(tooLarge());
         }
     }
 
@@ -102,7 +106,7 @@ public final class DurationParser {
             try {
                 amount = Long.parseLong(matcher.group(1));
             } catch (NumberFormatException ex) {
-                return ParseResult.failure("Duration is too large.");
+                return ParseResult.failure(tooLarge());
             }
             if (amount <= 0) {
                 return ParseResult.failure("Duration parts must be positive.");
@@ -118,7 +122,7 @@ public final class DurationParser {
             try {
                 seconds = Math.addExact(seconds, Math.multiplyExact(amount, multiplier));
             } catch (ArithmeticException ex) {
-                return ParseResult.failure("Duration is too large.");
+                return ParseResult.failure(tooLarge());
             }
             parts++;
             position = matcher.end();
