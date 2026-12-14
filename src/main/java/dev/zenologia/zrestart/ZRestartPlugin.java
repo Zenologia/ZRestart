@@ -10,7 +10,6 @@ import dev.zenologia.zrestart.config.RestartConfig;
 import dev.zenologia.zrestart.api.ZRestartApi;
 import dev.zenologia.zrestart.countdown.CountdownManager;
 import dev.zenologia.zrestart.countdown.CountdownState;
-import dev.zenologia.zrestart.countdown.CountdownType;
 import dev.zenologia.zrestart.countdown.WarningDispatcher;
 import dev.zenologia.zrestart.display.BossBarDisplay;
 import dev.zenologia.zrestart.display.ChatDisplay;
@@ -169,10 +168,8 @@ public final class ZRestartPlugin extends JavaPlugin {
     }
 
     private void rescheduleAfterAbortedExecution(CountdownState state) {
-        Instant now = Instant.now();
-        Instant after = state.type() == CountdownType.SCHEDULED ? state.target() : now;
         this.scheduleService
-            .recalculateAfter(now, after)
+            .afterCancellation(Instant.now(), state)
             .ifPresent(this.countdownManager::startScheduled);
     }
 

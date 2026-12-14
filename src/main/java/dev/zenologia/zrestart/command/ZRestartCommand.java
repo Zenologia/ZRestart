@@ -9,7 +9,6 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.zenologia.zrestart.ZRestartPlugin;
 import dev.zenologia.zrestart.config.RestartConfig;
 import dev.zenologia.zrestart.countdown.CountdownState;
-import dev.zenologia.zrestart.countdown.CountdownType;
 import dev.zenologia.zrestart.display.DisplayPlaceholders;
 import dev.zenologia.zrestart.placeholders.PlaceholderContext;
 import dev.zenologia.zrestart.schedule.NextRestart;
@@ -214,9 +213,8 @@ public final class ZRestartCommand {
         plugin.renderer().send(sender, "stop.cancelled", PlaceholderContext.empty());
         showCommandPopup(plugin, "stop.popup-title", "stop.popup-subtitle", placeholders);
 
-        Instant after = cancelledState.type() == CountdownType.SCHEDULED ? cancelledState.target() : now;
         plugin.scheduleService()
-            .recalculateAfter(now, after)
+            .afterCancellation(now, cancelledState)
             .ifPresent(plugin.countdownManager()::startScheduled);
     }
 

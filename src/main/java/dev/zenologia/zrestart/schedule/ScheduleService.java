@@ -2,6 +2,8 @@ package dev.zenologia.zrestart.schedule;
 
 import dev.zenologia.zrestart.config.RestartConfig;
 import dev.zenologia.zrestart.countdown.CountdownManager;
+import dev.zenologia.zrestart.countdown.CountdownState;
+import dev.zenologia.zrestart.countdown.CountdownType;
 import dev.zenologia.zrestart.placeholders.PlaceholderContext;
 import dev.zenologia.zrestart.util.TextRenderer;
 import java.time.Instant;
@@ -41,7 +43,19 @@ public final class ScheduleService {
         return this.nextRestart;
     }
 
-    public Optional<NextRestart> recalculateAfter(Instant now, Instant after) {
+    public Optional<NextRestart> afterCancellation(Instant now, CountdownState cancelled) {
+        if (cancelled.type() == CountdownType.MANUAL) {
+            // The cached schedule already accounts for earlier /zrestart stop commands.
+            if (this.nextRestart.isPresent() && this.nextRestart.get().instant().isAfter(now)) {
+                return this.nextRestart;
+            }
+            return recalculate(now);
+        }
+        Instant after = cancelled.target();
+        return recalculateAfter(now, after.isAfter(now) ? after : now);
+    }
+
+    private Optional<NextRestart> recalculateAfter(Instant now, Instant after) {
         if (this.config == null || !this.config.schedule().enabled() || this.validEntries.isEmpty()) {
             this.nextRestart = Optional.empty();
             return this.nextRestart;
