@@ -9,7 +9,6 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.zenologia.zrestart.ZRestartPlugin;
 import dev.zenologia.zrestart.config.RestartConfig;
 import dev.zenologia.zrestart.countdown.CountdownState;
-import dev.zenologia.zrestart.countdown.CountdownType;
 import dev.zenologia.zrestart.display.DisplayPlaceholders;
 import dev.zenologia.zrestart.placeholders.PlaceholderContext;
 import dev.zenologia.zrestart.schedule.NextRestart;
@@ -49,7 +48,7 @@ public final class ZRestartCommand {
         CommandSender sender = context.getSource().getSender();
         ZRestartPlugin plugin = ZRestartPlugin.instance();
         if (plugin == null || !plugin.enabled()) {
-            sender.sendMessage(Component.text("ZRestart is still loading."));
+            sender.sendMessage(Component.text("ZRestart is unavailable. Check the server log for startup errors."));
             return Command.SINGLE_SUCCESS;
         }
 
@@ -124,18 +123,17 @@ public final class ZRestartCommand {
 
         DurationParser.LeadingParseResult parsed = plugin.durationParser().parseLeading(tail);
         if (!parsed.successful()) {
-            plugin.renderer().send(
-                sender,
-                "now.invalid-interval",
-                PlaceholderContext.builder().put("error", parsed.error()).build()
-            );
+            invalidDuration(plugin, sender, "now.invalid-interval", parsed.error());
             return;
         }
 
         String reason = parsed.remainder().isBlank()
             ? plugin.currentConfig().formatting().emptyReason()
             : parsed.remainder().trim();
-        plugin.countdownManager().startManual(parsed.duration(), reason);
+        if (!plugin.countdownManager().startManual(parsed.duration(), reason)) {
+            invalidDuration(plugin, sender, "now.invalid-interval", plugin.durationParser().tooLarge());
+            return;
+        }
         CountdownState state = plugin.countdownManager().activeState().orElseThrow();
         PlaceholderContext placeholders = DisplayPlaceholders.countdown(
             state,
@@ -162,16 +160,16 @@ public final class ZRestartCommand {
 
         DurationParser.ParseResult parsed = plugin.durationParser().parse(tail);
         if (!parsed.successful()) {
-            plugin.renderer().send(
-                sender,
-                "delay.invalid-interval",
-                PlaceholderContext.builder().put("error", parsed.error()).build()
-            );
+            invalidDuration(plugin, sender, "delay.invalid-interval", parsed.error());
             return;
         }
 
-        if (!plugin.countdownManager().delay(parsed.duration())) {
+        if (plugin.countdownManager().activeState().isEmpty()) {
             plugin.renderer().send(sender, "delay.no-active-countdown", PlaceholderContext.empty());
+            return;
+        }
+        if (!plugin.countdownManager().delay(parsed.duration())) {
+            invalidDuration(plugin, sender, "delay.invalid-interval", plugin.durationParser().tooLarge());
             return;
         }
 
@@ -196,7 +194,7 @@ public final class ZRestartCommand {
             return;
         }
 
-        Optional<CountdownState> cancelled = plugin.countdownManager().cancelActive();
+        Optional<CountdownState> cancelled = plugin.countdownManager().stopAndReschedule();
         if (cancelled.isEmpty()) {
             plugin.renderer().send(sender, "stop.no-active-countdown", PlaceholderContext.empty());
             return;
@@ -213,11 +211,6 @@ public final class ZRestartCommand {
         );
         plugin.renderer().send(sender, "stop.cancelled", PlaceholderContext.empty());
         showCommandPopup(plugin, "stop.popup-title", "stop.popup-subtitle", placeholders);
-
-        Instant after = cancelledState.type() == CountdownType.SCHEDULED ? cancelledState.target() : now;
-        plugin.scheduleService()
-            .recalculateAfter(now, after)
-            .ifPresent(plugin.countdownManager()::startScheduled);
     }
 
     private void handleReload(ZRestartPlugin plugin, CommandSender sender, String tail) {
@@ -241,6 +234,10 @@ public final class ZRestartCommand {
             PlaceholderContext.builder().put("permission", permission).build()
         );
         return false;
+    }
+
+    private void invalidDuration(ZRestartPlugin plugin, CommandSender sender, String path, String error) {
+        plugin.renderer().send(sender, path, PlaceholderContext.builder().put("error", error).build());
     }
 
     private void invalidUsage(ZRestartPlugin plugin, CommandSender sender, String usage) {
@@ -296,8 +293,10 @@ public final class ZRestartCommand {
                 suggestions.add(subcommand + " " + example);
             }
             if (subcommand.equals("now") && plugin != null) {
+                DurationParser.LeadingParseResult parsed = plugin.durationParser().parseLeading(tail);
+                String interval = parsed.successful() ? parsed.interval() : "30m";
                 for (String reason : configuredReasonSuggestions(plugin)) {
-                    suggestions.add("now " + firstIntervalOrDefault(tail) + " " + reason);
+                    suggestions.add("now " + interval + " " + reason);
                 }
             }
             suggestMatching(builder, suggestions, lower);
@@ -314,14 +313,6 @@ public final class ZRestartCommand {
             }
         }
         return suggestions.stream().distinct().toList();
-    }
-
-    private static String firstIntervalOrDefault(String tail) {
-        String trimmed = tail.trim();
-        if (trimmed.isEmpty()) {
-            return "30m";
-        }
-        return trimmed.split("\\s+", 2)[0];
     }
 
     private static void suggestMatching(SuggestionsBuilder builder, List<String> suggestions, String lowerRemaining) {

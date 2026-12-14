@@ -1,4 +1,31 @@
-messages-version: 3
+messages-version: 4
+
+duration:
+  errors:
+    required: "Duration is required."
+    positive: "Duration must be positive."
+    too-large: "Duration is too large."
+    minute-range: "Minute value must be between 0 and 59."
+    format: "Expected readable duration parts such as 30m, 5s, or 1h30m."
+    positive-parts: "Duration parts must be positive."
+  less-than: "less than {duration}"
+  units:
+    day:
+      singular: "day"
+      plural: "days"
+      compact: "d"
+    hour:
+      singular: "hour"
+      plural: "hours"
+      compact: "h"
+    minute:
+      singular: "minute"
+      plural: "minutes"
+      compact: "m"
+    second:
+      singular: "second"
+      plural: "seconds"
+      compact: "s"
 
 prefix: "<gray>[<red>ZRestart</red>]</gray> "
 

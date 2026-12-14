@@ -162,7 +162,7 @@ Event timing:
 | Event | Fired when |
 |---|---|
 | `ZRestartCountdownStartedEvent` | A scheduled countdown is activated or `/zrestart now` starts a manual countdown |
-| `ZRestartCountdownCancelledEvent` | An active countdown is cancelled, including `/zrestart stop` and reloads that clear or replace an automatic scheduled countdown |
+| `ZRestartCountdownCancelledEvent` | A countdown is stopped, replaced, cleared by a reload, or aborted by a pre-restart command |
 | `ZRestartExecutingEvent` | The countdown reaches zero and pre-restart commands have allowed restart execution to continue |
 
 When `/zrestart now` replaces an existing countdown, ZRestart fires `ZRestartCountdownCancelledEvent` for the previous countdown, then `ZRestartCountdownStartedEvent` for the new manual countdown.

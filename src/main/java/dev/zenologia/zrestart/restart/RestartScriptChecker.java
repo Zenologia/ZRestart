@@ -34,7 +34,7 @@ public final class RestartScriptChecker {
         if (!script.isAbsolute()) {
             script = new File(serverRoot, restartScript);
         }
-        if (!script.exists()) {
+        if (!script.isFile()) {
             this.renderer.console(
                 "console.restart-script-not-found",
                 PlaceholderContext.builder()

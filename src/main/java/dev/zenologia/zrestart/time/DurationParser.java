@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -12,9 +13,19 @@ public final class DurationParser {
     private static final Pattern HOUR_MINUTE = Pattern.compile("(\\d+):(\\d{1,2})");
     private static final Pattern READABLE_PART = Pattern.compile("(\\d+)([hmsHMS])");
 
+    private final Function<String, String> messages;
+
+    public DurationParser(Function<String, String> messages) {
+        this.messages = messages;
+    }
+
+    public String tooLarge() {
+        return this.messages.apply("duration.errors.too-large");
+    }
+
     public ParseResult parse(String input) {
         if (input == null || input.trim().isEmpty()) {
-            return ParseResult.failure("Duration is required.");
+            return ParseResult.failure(this.messages.apply("duration.errors.required"));
         }
 
         String trimmed = input.trim();
@@ -33,7 +44,7 @@ public final class DurationParser {
 
     public LeadingParseResult parseLeading(String input) {
         if (input == null || input.trim().isEmpty()) {
-            return LeadingParseResult.failure("Duration is required.");
+            return LeadingParseResult.failure(this.messages.apply("duration.errors.required"));
         }
 
         String trimmed = input.trim();
@@ -43,7 +54,7 @@ public final class DurationParser {
             ParseResult parsed = parse(prefix);
             if (parsed.successful()) {
                 String remainder = join(tokens, i, tokens.length);
-                return LeadingParseResult.success(parsed.duration(), remainder);
+                return LeadingParseResult.success(parsed.duration(), prefix, remainder);
             }
         }
 
@@ -54,11 +65,11 @@ public final class DurationParser {
         try {
             long seconds = Long.parseLong(value);
             if (seconds <= 0) {
-                return ParseResult.failure("Duration must be positive.");
+                return ParseResult.failure(this.messages.apply("duration.errors.positive"));
             }
             return ParseResult.success(Duration.ofSeconds(seconds));
         } catch (NumberFormatException ex) {
-            return ParseResult.failure("Duration is too large.");
+            return ParseResult.failure(tooLarge());
         }
     }
 
@@ -67,15 +78,15 @@ public final class DurationParser {
             long hours = Long.parseLong(matcher.group(1));
             int minutes = Integer.parseInt(matcher.group(2));
             if (minutes < 0 || minutes > 59) {
-                return ParseResult.failure("Minute value must be between 0 and 59.");
+                return ParseResult.failure(this.messages.apply("duration.errors.minute-range"));
             }
             long seconds = Math.addExact(Math.multiplyExact(hours, 3600L), minutes * 60L);
             if (seconds <= 0) {
-                return ParseResult.failure("Duration must be positive.");
+                return ParseResult.failure(this.messages.apply("duration.errors.positive"));
             }
             return ParseResult.success(Duration.ofSeconds(seconds));
         } catch (NumberFormatException | ArithmeticException ex) {
-            return ParseResult.failure("Duration is too large.");
+            return ParseResult.failure(tooLarge());
         }
     }
 
@@ -95,17 +106,17 @@ public final class DurationParser {
             Matcher matcher = READABLE_PART.matcher(value);
             matcher.region(position, value.length());
             if (!matcher.lookingAt()) {
-                return ParseResult.failure("Expected readable duration parts such as 30m, 5s, or 1h30m.");
+                return ParseResult.failure(this.messages.apply("duration.errors.format"));
             }
 
             long amount;
             try {
                 amount = Long.parseLong(matcher.group(1));
             } catch (NumberFormatException ex) {
-                return ParseResult.failure("Duration is too large.");
+                return ParseResult.failure(tooLarge());
             }
             if (amount <= 0) {
-                return ParseResult.failure("Duration parts must be positive.");
+                return ParseResult.failure(this.messages.apply("duration.errors.positive-parts"));
             }
 
             long multiplier = switch (matcher.group(2).toLowerCase(Locale.ROOT)) {
@@ -118,14 +129,14 @@ public final class DurationParser {
             try {
                 seconds = Math.addExact(seconds, Math.multiplyExact(amount, multiplier));
             } catch (ArithmeticException ex) {
-                return ParseResult.failure("Duration is too large.");
+                return ParseResult.failure(tooLarge());
             }
             parts++;
             position = matcher.end();
         }
 
         if (parts == 0 || seconds <= 0) {
-            return ParseResult.failure("Duration must be positive.");
+            return ParseResult.failure(this.messages.apply("duration.errors.positive"));
         }
         return ParseResult.success(Duration.ofSeconds(seconds));
     }
@@ -151,13 +162,13 @@ public final class DurationParser {
         }
     }
 
-    public record LeadingParseResult(boolean successful, Duration duration, String remainder, String error) {
-        public static LeadingParseResult success(Duration duration, String remainder) {
-            return new LeadingParseResult(true, duration, remainder == null ? "" : remainder, "");
+    public record LeadingParseResult(boolean successful, Duration duration, String interval, String remainder, String error) {
+        public static LeadingParseResult success(Duration duration, String interval, String remainder) {
+            return new LeadingParseResult(true, duration, interval, remainder == null ? "" : remainder, "");
         }
 
         public static LeadingParseResult failure(String error) {
-            return new LeadingParseResult(false, Duration.ZERO, "", error);
+            return new LeadingParseResult(false, Duration.ZERO, "", "", error);
         }
     }
 }

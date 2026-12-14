@@ -6,17 +6,18 @@ import dev.zenologia.zrestart.schedule.NextRestart;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import org.bukkit.Bukkit;
 import org.bukkit.scheduler.BukkitTask;
 
 public final class CountdownManager {
+    private static final Instant LAST_TARGET = Instant.ofEpochMilli(Long.MAX_VALUE);
+
     private final ZRestartPlugin plugin;
     private final WarningDispatcher warningDispatcher;
     private final Function<CountdownState, Boolean> restartExecutor;
     private final RestartEventPublisher eventPublisher;
-    private final Consumer<CountdownState> executionAbortHandler;
+    private final Function<CountdownState, Optional<NextRestart>> nextAfterCancellation;
     private BukkitTask task;
     private CountdownState activeState;
 
@@ -25,13 +26,13 @@ public final class CountdownManager {
         WarningDispatcher warningDispatcher,
         Function<CountdownState, Boolean> restartExecutor,
         RestartEventPublisher eventPublisher,
-        Consumer<CountdownState> executionAbortHandler
+        Function<CountdownState, Optional<NextRestart>> nextAfterCancellation
     ) {
         this.plugin = plugin;
         this.warningDispatcher = warningDispatcher;
         this.restartExecutor = restartExecutor;
         this.eventPublisher = eventPublisher;
-        this.executionAbortHandler = executionAbortHandler;
+        this.nextAfterCancellation = nextAfterCancellation;
     }
 
     public void startTicker() {
@@ -63,27 +64,35 @@ public final class CountdownManager {
         this.eventPublisher.countdownStarted(this.activeState);
     }
 
-    public void startManual(Duration duration, String reason) {
+    public boolean startManual(Duration duration, String reason) {
+        Instant now = Instant.now();
+        if (duration.compareTo(Duration.between(now, LAST_TARGET)) > 0) {
+            return false;
+        }
+        Instant target = now.plus(duration);
         CountdownState replaced = this.activeState;
         if (replaced != null && !replaced.executing()) {
             this.warningDispatcher.clear();
             this.eventPublisher.countdownCancelled(replaced);
         }
 
-        Instant now = Instant.now();
         this.activeState = new CountdownState(
             CountdownType.MANUAL,
-            now.plus(duration),
+            target,
             duration,
             reason,
             null
         );
         this.warningDispatcher.clear();
         this.eventPublisher.countdownStarted(this.activeState);
+        return true;
     }
 
     public boolean delay(Duration duration) {
         if (this.activeState == null || this.activeState.executing()) {
+            return false;
+        }
+        if (duration.compareTo(Duration.between(this.activeState.target(), LAST_TARGET)) > 0) {
             return false;
         }
         Instant now = Instant.now();
@@ -93,14 +102,34 @@ public final class CountdownManager {
     }
 
     public Optional<CountdownState> cancelActive() {
+        return cancelActive(false);
+    }
+
+    public Optional<CountdownState> stopAndReschedule() {
+        return cancelActive(true);
+    }
+
+    private Optional<CountdownState> cancelActive(boolean reschedule) {
         if (this.activeState == null || this.activeState.executing()) {
             return Optional.empty();
         }
         CountdownState cancelled = this.activeState;
         this.activeState = null;
         this.warningDispatcher.clear();
-        this.eventPublisher.countdownCancelled(cancelled);
+        if (reschedule) {
+            rescheduleCancelled(cancelled);
+        } else {
+            this.eventPublisher.countdownCancelled(cancelled);
+        }
         return Optional.of(cancelled);
+    }
+
+    private void rescheduleCancelled(CountdownState cancelled) {
+        Optional<NextRestart> next = this.nextAfterCancellation.apply(cancelled);
+        this.eventPublisher.countdownCancelled(cancelled);
+        if (this.activeState == null) {
+            next.ifPresent(this::startScheduled);
+        }
     }
 
     public Optional<CountdownState> activeState() {
@@ -137,7 +166,7 @@ public final class CountdownManager {
             this.activeState = null;
             boolean restartStarted = Boolean.TRUE.equals(this.restartExecutor.apply(state));
             if (!restartStarted) {
-                this.executionAbortHandler.accept(state);
+                rescheduleCancelled(state);
             }
             return;
         }

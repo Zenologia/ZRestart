@@ -20,7 +20,7 @@ public final class RestartSnapshots {
             state.id(),
             fromType(state.type()),
             state.target(),
-            Duration.ofSeconds(state.totalSeconds()),
+            state.originalDuration(),
             state.reason(),
             scheduleEntryRaw
         );

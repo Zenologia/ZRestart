@@ -76,7 +76,7 @@ config-version: 2
 ```
 
 ```yaml
-messages-version: 3
+messages-version: 4
 ```
 
 When the plugin starts, it compares the installed file version to the bundled file version.
@@ -103,8 +103,15 @@ For plugin maintainers:
 
 ---
 
-Full list of timezones: 
+## Timezone examples
 
+Run the following in `jshell` with the same JDK as your server to list all time zones.
+
+```java
+java.time.ZoneId.getAvailableZoneIds().stream().sorted().forEach(System.out::println)
+```
+
+```text
 Etc/GMT+12
 Pacific/Pago_Pago
 Pacific/Niue
@@ -196,6 +203,7 @@ Pacific/Auckland
 Pacific/Chatham
 Pacific/Tongatapu
 Pacific/Kiritimati
+```
 
 ## Configuration (`config.yml`)
 
@@ -284,6 +292,8 @@ pre-restart-commands:
 - Schedule entries accept only `Daily` or full weekday names.
 - Schedule entry reasons are optional and may contain spaces or semicolons after the third `;`.
 - Invalid schedule entries are skipped with configurable console warnings.
+- With `ABORT`, ZRestart skips the remaining commands and cancels the restart if Bukkit returns `false` or throws an exception while dispatching a command. `CONTINUE` logs the failure and moves on.
+- A command can print a usage error and still return a successful dispatch. Check each command in the console before relying on it for a restart.
 - At least one countdown display channel should be enabled.
 - Boss bar `show-from` does not need to appear in `warning-times`.
 - Sound entry `time` values must also appear in `countdown.warning-times`.
@@ -297,12 +307,14 @@ pre-restart-commands:
 
 ## Configuration (`messages.yml`)
 
-All player, admin, and console-facing messages live in `messages.yml`.
+Edit `messages.yml` to change messages for players, admins and the console. The `duration.errors` entries supply `{error}` for invalid intervals. Use `duration.units` for singular, plural and compact labels.
+
+Hidden units roll into the next smaller unit. For example, hiding hours turns `1 hour` into `60 minutes`. If seconds are hidden, the last few seconds display as `less than 1 minute`. Edit `duration.less-than` to change the wording and keep `{duration}` where the time should appear. If all units are hidden, ZRestart uses seconds.
 
 Example:
 
 ```yaml
-messages-version: 3
+messages-version: 4
 
 prefix: "<gray>[<red>ZRestart</red>]</gray> "
 
@@ -445,8 +457,8 @@ For a full admin-friendly verification pass, see [TESTING.md](./TESTING.md).
 ## 👤 Author
 
 - **Zenologia**
-- [GitHub Repository]https://github.com/Zenologia/ZRestart
-- [License]https://github.com/Zenologia/ZRestart/blob/main/LICENSE
+- [GitHub Repository](https://github.com/Zenologia/ZRestart)
+- [License](LICENSE)
 
 ---
 

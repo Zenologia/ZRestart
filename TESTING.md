@@ -38,10 +38,10 @@ Before runtime testing:
 | Reload behavior | Invalid snapshot keeps the previous valid config |
 | File migration | Old config/message versions migrate, preserve admin values, add defaults/comments, and create backups |
 
-Run when ready:
+Run from the project root with Java 25 and Gradle 9.5.0 or newer.
 
 ```text
-./gradlew test
+gradle test
 ```
 
 ---
@@ -222,8 +222,8 @@ Expected result:
 |---|---|---|
 | Native restart | Valid restart script | Countdown reaches zero and calls `Bukkit.restart()` |
 | Player/world saves | Default config | Player and world saves are attempted before restart |
-| Pre-commands continue | `failure-behavior: CONTINUE` with one bad command | Failure logs and restart continues |
-| Pre-commands abort | `failure-behavior: ABORT` with one bad command | Failure logs, abort broadcast sends, restart does not run |
+| Pre-commands continue | `failure-behavior: CONTINUE` with an unknown command | Failure logs and restart continues |
+| Pre-commands abort | `failure-behavior: ABORT` with an unknown command | Failure logs, abort broadcast sends, restart does not run |
 
 ---
 
@@ -280,5 +280,5 @@ Expected results:
 ## 👤 Author
 
 - **Zenologia**
-- [GitHub Repository](REPO_LINK_PLACEHOLDER)
-- [License](LICENSE_LINK_PLACEHOLDER)
+- [GitHub Repository](https://github.com/Zenologia/ZRestart)
+- [License](LICENSE)

@@ -9,8 +9,6 @@ import dev.zenologia.zrestart.config.ReloadDecider;
 import dev.zenologia.zrestart.config.RestartConfig;
 import dev.zenologia.zrestart.api.ZRestartApi;
 import dev.zenologia.zrestart.countdown.CountdownManager;
-import dev.zenologia.zrestart.countdown.CountdownState;
-import dev.zenologia.zrestart.countdown.CountdownType;
 import dev.zenologia.zrestart.countdown.WarningDispatcher;
 import dev.zenologia.zrestart.display.BossBarDisplay;
 import dev.zenologia.zrestart.display.ChatDisplay;
@@ -47,7 +45,7 @@ public final class ZRestartPlugin extends JavaPlugin {
     private static final DateTimeFormatter RESTART_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
     private static ZRestartPlugin instance;
 
-    private final DurationParser durationParser = new DurationParser();
+    private DurationParser durationParser;
     private ConfigManager configManager;
     private MessageManager messageManager;
     private PlaceholderService placeholderService;
@@ -72,10 +70,10 @@ public final class ZRestartPlugin extends JavaPlugin {
     public void onEnable() {
         instance = this;
         try {
+            this.messageManager = new MessageManager(this);
+            this.durationParser = new DurationParser(this.messageManager::string);
             this.configManager = new ConfigManager(this, this.durationParser);
             this.configManager.ensureDefaults();
-
-            this.messageManager = new MessageManager(this);
             this.messageManager.loadInitial();
 
             ConfigLoadResult configLoad = this.configManager.loadCandidate();
@@ -84,7 +82,7 @@ public final class ZRestartPlugin extends JavaPlugin {
 
             this.placeholderService = new PlaceholderService(this);
             this.placeholderService.refresh(this.currentConfig);
-            this.timeFormatter = new TimeFormatter(this::currentConfig);
+            this.timeFormatter = new TimeFormatter(this::currentConfig, this.messageManager::string);
             this.renderer = new TextRenderer(this, this.messageManager, this.placeholderService, this::currentConfig);
 
             if (!configLoad.successful()) {
@@ -131,14 +129,14 @@ public final class ZRestartPlugin extends JavaPlugin {
 
         this.restartEventPublisher = new BukkitRestartEventPublisher();
         this.restartExecutor = new RestartExecutor(this, this.renderer, this.timeFormatter, this.restartEventPublisher);
+        this.scheduleService = new ScheduleService(new ScheduleParser(), new NextRestartCalculator(), this.renderer);
         this.countdownManager = new CountdownManager(
             this,
             this.warningDispatcher,
             this.restartExecutor::execute,
             this.restartEventPublisher,
-            this::rescheduleAfterAbortedExecution
+            state -> this.scheduleService.afterCancellation(Instant.now(), state)
         );
-        this.scheduleService = new ScheduleService(new ScheduleParser(), new NextRestartCalculator(), this.renderer);
         this.restartScriptChecker = new RestartScriptChecker(this, this.renderer);
         registerApi();
 
@@ -166,14 +164,6 @@ public final class ZRestartPlugin extends JavaPlugin {
             Bukkit.getServicesManager().unregister(ZRestartApi.class, this.apiProvider);
             this.apiProvider = null;
         }
-    }
-
-    private void rescheduleAfterAbortedExecution(CountdownState state) {
-        Instant now = Instant.now();
-        Instant after = state.type() == CountdownType.SCHEDULED ? state.target() : now;
-        this.scheduleService
-            .recalculateAfter(now, after)
-            .ifPresent(this.countdownManager::startScheduled);
     }
 
     public void reloadFromCommand(CommandSender sender) {

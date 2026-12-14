@@ -5,9 +5,9 @@ import dev.zenologia.zrestart.placeholders.PlaceholderContext;
 import dev.zenologia.zrestart.time.DurationParser;
 import java.io.File;
 import java.io.IOException;
+import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.ZoneId;
-import java.time.zone.ZoneRulesException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -61,7 +61,7 @@ public final class ConfigManager {
         return this.currentConfig;
     }
 
-    private ConfigLoadResult buildSnapshot(YamlConfiguration yaml) {
+    ConfigLoadResult buildSnapshot(YamlConfiguration yaml) {
         List<ConfigWarning> warnings = new ArrayList<>();
         List<String> errors = new ArrayList<>();
 
@@ -371,7 +371,7 @@ public final class ConfigManager {
         try {
             ZoneId zoneId = ZoneId.of(requestedTimezone);
             return new ZoneResult(requestedTimezone, zoneId);
-        } catch (ZoneRulesException ex) {
+        } catch (DateTimeException ex) {
             try {
                 ZoneId fallback = ZoneId.of(fallbackTimezone);
                 warnings.add(new ConfigWarning(
@@ -382,7 +382,7 @@ public final class ConfigManager {
                         .build()
                 ));
                 return new ZoneResult(fallback.getId(), fallback);
-            } catch (ZoneRulesException fallbackError) {
+            } catch (DateTimeException fallbackError) {
                 errors.add("Configured timezone and fallback timezone are both invalid.");
                 return new ZoneResult("UTC", ZoneId.of("UTC"));
             }

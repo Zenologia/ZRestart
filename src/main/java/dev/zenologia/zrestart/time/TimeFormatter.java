@@ -4,46 +4,60 @@ import dev.zenologia.zrestart.config.RestartConfig;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 public final class TimeFormatter {
     private final Supplier<RestartConfig> configSupplier;
+    private final Function<String, String> messages;
 
-    public TimeFormatter(Supplier<RestartConfig> configSupplier) {
+    public TimeFormatter(Supplier<RestartConfig> configSupplier, Function<String, String> messages) {
         this.configSupplier = configSupplier;
+        this.messages = messages;
     }
 
     public String format(Duration duration) {
-        long totalSeconds = Math.max(0L, duration.toSeconds());
         RestartConfig.TimeFormat format = this.configSupplier.get().formatting().timeFormat();
-
-        long days = totalSeconds / 86_400L;
-        long remaining = totalSeconds % 86_400L;
-        long hours = remaining / 3_600L;
-        remaining %= 3_600L;
-        long minutes = remaining / 60L;
-        long seconds = remaining % 60L;
+        long remaining = Math.max(0L, duration.toSeconds());
+        if (duration.isPositive() && duration.getNano() > 0 && remaining < Long.MAX_VALUE) {
+            remaining++;
+        }
 
         List<String> parts = new ArrayList<>();
-        add(parts, days, "d", "day", format.includeDays(), format.compact());
-        add(parts, hours, "h", "hour", format.includeHours(), format.compact());
-        add(parts, minutes, "m", "minute", format.includeMinutes(), format.compact());
-        add(parts, seconds, "s", "second", format.includeSeconds(), format.compact());
-
-        if (parts.isEmpty()) {
-            return format.compact() ? "0s" : "0 seconds";
+        String smallestUnit = null;
+        if (format.includeDays()) {
+            add(parts, remaining / 86_400L, "day", format.compact());
+            remaining %= 86_400L;
+            smallestUnit = "day";
         }
-        return String.join(format.compact() ? " " : ", ", parts);
+        if (format.includeHours()) {
+            add(parts, remaining / 3_600L, "hour", format.compact());
+            remaining %= 3_600L;
+            smallestUnit = "hour";
+        }
+        if (format.includeMinutes()) {
+            add(parts, remaining / 60L, "minute", format.compact());
+            remaining %= 60L;
+            smallestUnit = "minute";
+        }
+        if (format.includeSeconds() || smallestUnit == null) {
+            add(parts, remaining, "second", format.compact());
+        } else if (parts.isEmpty() && remaining > 0L) {
+            return this.messages.apply("duration.less-than").replace("{duration}", label(1L, smallestUnit, format.compact()));
+        }
+
+        return parts.isEmpty() ? label(0L, "second", format.compact()) : String.join(format.compact() ? " " : ", ", parts);
     }
 
-    private static void add(List<String> parts, long value, String compactUnit, String unit, boolean include, boolean compact) {
-        if (!include || value <= 0) {
-            return;
+    private void add(List<String> parts, long value, String unit, boolean compact) {
+        if (value > 0L) {
+            parts.add(label(value, unit, compact));
         }
-        if (compact) {
-            parts.add(value + compactUnit);
-        } else {
-            parts.add(value + " " + unit + (value == 1 ? "" : "s"));
-        }
+    }
+
+    private String label(long value, String unit, boolean compact) {
+        String form = compact ? "compact" : (value == 1 ? "singular" : "plural");
+        String suffix = this.messages.apply("duration.units." + unit + "." + form);
+        return value + (compact ? "" : " ") + suffix;
     }
 }

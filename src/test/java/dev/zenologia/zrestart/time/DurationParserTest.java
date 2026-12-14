@@ -5,12 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class DurationParserTest {
-    private final DurationParser parser = new DurationParser();
+    private final DurationParser parser = new DurationParser(key -> key);
 
     @ParameterizedTest
     @CsvSource({
@@ -31,6 +32,13 @@ class DurationParserTest {
 
         assertTrue(result.successful(), result.error());
         assertEquals(Duration.ofSeconds(expectedSeconds), result.duration());
+    }
+
+    @Test
+    void usesMessageKeysForErrors() {
+        assertEquals("duration.errors.too-large", this.parser.parseLeading("9999999999999999999999").error());
+        assertEquals("duration.errors.minute-range", this.parser.parse("1:60").error());
+        assertEquals("duration.errors.format", this.parser.parse("bad").error());
     }
 
     @ParameterizedTest
@@ -54,5 +62,6 @@ class DurationParserTest {
         assertTrue(result.successful(), result.error());
         assertEquals(Duration.ofSeconds(expectedSeconds), result.duration());
         assertEquals(expectedRemainder, result.remainder());
+        assertEquals(input, (result.interval() + " " + result.remainder()).trim());
     }
 }
