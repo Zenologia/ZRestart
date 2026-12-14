@@ -12,7 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class ConfigManagerTest {
-    private final ConfigManager manager = new ConfigManager(null, new DurationParser());
+    private final ConfigManager manager = new ConfigManager(null, new DurationParser(key -> key));
 
     @ParameterizedTest
     @ValueSource(strings = {"", "bad time zone", "Unknown/Region"})

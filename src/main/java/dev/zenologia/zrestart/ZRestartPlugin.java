@@ -45,7 +45,7 @@ public final class ZRestartPlugin extends JavaPlugin {
     private static final DateTimeFormatter RESTART_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
     private static ZRestartPlugin instance;
 
-    private final DurationParser durationParser = new DurationParser();
+    private DurationParser durationParser;
     private ConfigManager configManager;
     private MessageManager messageManager;
     private PlaceholderService placeholderService;
@@ -70,10 +70,10 @@ public final class ZRestartPlugin extends JavaPlugin {
     public void onEnable() {
         instance = this;
         try {
+            this.messageManager = new MessageManager(this);
+            this.durationParser = new DurationParser(this.messageManager::string);
             this.configManager = new ConfigManager(this, this.durationParser);
             this.configManager.ensureDefaults();
-
-            this.messageManager = new MessageManager(this);
             this.messageManager.loadInitial();
 
             ConfigLoadResult configLoad = this.configManager.loadCandidate();
@@ -82,7 +82,7 @@ public final class ZRestartPlugin extends JavaPlugin {
 
             this.placeholderService = new PlaceholderService(this);
             this.placeholderService.refresh(this.currentConfig);
-            this.timeFormatter = new TimeFormatter(this::currentConfig);
+            this.timeFormatter = new TimeFormatter(this::currentConfig, this.messageManager::string);
             this.renderer = new TextRenderer(this, this.messageManager, this.placeholderService, this::currentConfig);
 
             if (!configLoad.successful()) {

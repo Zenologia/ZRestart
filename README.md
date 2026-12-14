@@ -76,7 +76,7 @@ config-version: 2
 ```
 
 ```yaml
-messages-version: 3
+messages-version: 4
 ```
 
 When the plugin starts, it compares the installed file version to the bundled file version.
@@ -307,12 +307,14 @@ pre-restart-commands:
 
 ## Configuration (`messages.yml`)
 
-All player, admin, and console-facing messages live in `messages.yml`.
+Edit `messages.yml` to change messages for players, admins and the console. The `duration.errors` entries supply `{error}` for invalid intervals. Use `duration.units` for singular, plural and compact labels.
+
+Hidden units roll into the next smaller unit. For example, hiding hours turns `1 hour` into `60 minutes`. If seconds are hidden, the last few seconds display as `less than 1 minute`. Edit `duration.less-than` to change the wording and keep `{duration}` where the time should appear. If all units are hidden, ZRestart uses seconds.
 
 Example:
 
 ```yaml
-messages-version: 3
+messages-version: 4
 
 prefix: "<gray>[<red>ZRestart</red>]</gray> "
 

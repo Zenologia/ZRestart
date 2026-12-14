@@ -4,13 +4,16 @@ import dev.zenologia.zrestart.config.RestartConfig;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 public final class TimeFormatter {
     private final Supplier<RestartConfig> configSupplier;
+    private final Function<String, String> messages;
 
-    public TimeFormatter(Supplier<RestartConfig> configSupplier) {
+    public TimeFormatter(Supplier<RestartConfig> configSupplier, Function<String, String> messages) {
         this.configSupplier = configSupplier;
+        this.messages = messages;
     }
 
     public String format(Duration duration) {
@@ -40,22 +43,21 @@ public final class TimeFormatter {
         if (format.includeSeconds() || smallestUnit == null) {
             add(parts, remaining, "second", format.compact());
         } else if (parts.isEmpty() && remaining > 0L) {
-            return "less than " + label(1L, smallestUnit, format.compact());
+            return this.messages.apply("duration.less-than").replace("{duration}", label(1L, smallestUnit, format.compact()));
         }
 
         return parts.isEmpty() ? label(0L, "second", format.compact()) : String.join(format.compact() ? " " : ", ", parts);
     }
 
-    private static void add(List<String> parts, long value, String unit, boolean compact) {
+    private void add(List<String> parts, long value, String unit, boolean compact) {
         if (value > 0L) {
             parts.add(label(value, unit, compact));
         }
     }
 
-    private static String label(long value, String unit, boolean compact) {
-        if (compact) {
-            return value + unit.substring(0, 1);
-        }
-        return value + " " + unit + (value == 1 ? "" : "s");
+    private String label(long value, String unit, boolean compact) {
+        String form = compact ? "compact" : (value == 1 ? "singular" : "plural");
+        String suffix = this.messages.apply("duration.units." + unit + "." + form);
+        return value + (compact ? "" : " ") + suffix;
     }
 }

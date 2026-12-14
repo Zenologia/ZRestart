@@ -3,7 +3,10 @@ package dev.zenologia.zrestart.time;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import dev.zenologia.zrestart.config.RestartConfig;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -21,7 +24,10 @@ class TimeFormatterTest {
     void formatsVisibleUnits(long seconds, boolean days, boolean hours, boolean minutes, boolean showSeconds, boolean compact, String expected) {
         RestartConfig.TimeFormat format = new RestartConfig.TimeFormat(days, hours, minutes, showSeconds, compact);
         RestartConfig config = new RestartConfig(null, null, null, new RestartConfig.Formatting(true, true, "", format), null);
-        TimeFormatter formatter = new TimeFormatter(() -> config);
+        YamlConfiguration messages = YamlConfiguration.loadConfiguration(
+            new InputStreamReader(getClass().getResourceAsStream("/messages.yml"), StandardCharsets.UTF_8)
+        );
+        TimeFormatter formatter = new TimeFormatter(() -> config, messages::getString);
 
         assertEquals(expected, formatter.format(Duration.ofSeconds(seconds)));
     }
