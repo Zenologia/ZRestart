@@ -105,7 +105,7 @@ For plugin maintainers:
 
 ## Timezone examples
 
-For the full list, run `jshell` from the same JDK as your server and enter:
+Run the following in `jshell` with the same JDK as your server to list all time zones.
 
 ```java
 java.time.ZoneId.getAvailableZoneIds().stream().sorted().forEach(System.out::println)
