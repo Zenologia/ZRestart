@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "dev.zenologia"
-version = "1.4"
+version = "1.4.1"
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:26.1.2.build.+")
