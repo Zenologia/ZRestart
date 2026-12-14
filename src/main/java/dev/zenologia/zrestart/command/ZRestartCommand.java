@@ -293,8 +293,10 @@ public final class ZRestartCommand {
                 suggestions.add(subcommand + " " + example);
             }
             if (subcommand.equals("now") && plugin != null) {
+                DurationParser.LeadingParseResult parsed = plugin.durationParser().parseLeading(tail);
+                String interval = parsed.successful() ? parsed.interval() : "30m";
                 for (String reason : configuredReasonSuggestions(plugin)) {
-                    suggestions.add("now " + firstIntervalOrDefault(tail) + " " + reason);
+                    suggestions.add("now " + interval + " " + reason);
                 }
             }
             suggestMatching(builder, suggestions, lower);
@@ -311,14 +313,6 @@ public final class ZRestartCommand {
             }
         }
         return suggestions.stream().distinct().toList();
-    }
-
-    private static String firstIntervalOrDefault(String tail) {
-        String trimmed = tail.trim();
-        if (trimmed.isEmpty()) {
-            return "30m";
-        }
-        return trimmed.split("\\s+", 2)[0];
     }
 
     private static void suggestMatching(SuggestionsBuilder builder, List<String> suggestions, String lowerRemaining) {

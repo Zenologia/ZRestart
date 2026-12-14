@@ -54,5 +54,6 @@ class DurationParserTest {
         assertTrue(result.successful(), result.error());
         assertEquals(Duration.ofSeconds(expectedSeconds), result.duration());
         assertEquals(expectedRemainder, result.remainder());
+        assertEquals(input, (result.interval() + " " + result.remainder()).trim());
     }
 }

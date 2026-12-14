@@ -47,7 +47,7 @@ public final class DurationParser {
             ParseResult parsed = parse(prefix);
             if (parsed.successful()) {
                 String remainder = join(tokens, i, tokens.length);
-                return LeadingParseResult.success(parsed.duration(), remainder);
+                return LeadingParseResult.success(parsed.duration(), prefix, remainder);
             }
         }
 
@@ -155,13 +155,13 @@ public final class DurationParser {
         }
     }
 
-    public record LeadingParseResult(boolean successful, Duration duration, String remainder, String error) {
-        public static LeadingParseResult success(Duration duration, String remainder) {
-            return new LeadingParseResult(true, duration, remainder == null ? "" : remainder, "");
+    public record LeadingParseResult(boolean successful, Duration duration, String interval, String remainder, String error) {
+        public static LeadingParseResult success(Duration duration, String interval, String remainder) {
+            return new LeadingParseResult(true, duration, interval, remainder == null ? "" : remainder, "");
         }
 
         public static LeadingParseResult failure(String error) {
-            return new LeadingParseResult(false, Duration.ZERO, "", error);
+            return new LeadingParseResult(false, Duration.ZERO, "", "", error);
         }
     }
 }
