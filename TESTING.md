@@ -38,10 +38,10 @@ Before runtime testing:
 | Reload behavior | Invalid snapshot keeps the previous valid config |
 | File migration | Old config/message versions migrate, preserve admin values, add defaults/comments, and create backups |
 
-Run when ready:
+Run from the project root with Java 25 and Gradle 9.5.0 or newer.
 
 ```text
-./gradlew test
+gradle test
 ```
 
 ---
