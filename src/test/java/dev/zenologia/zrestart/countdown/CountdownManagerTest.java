@@ -17,6 +17,18 @@ import org.junit.jupiter.api.Test;
 
 class CountdownManagerTest {
     @Test
+    void roundsFractionalAndVeryLongCountdownsWithoutOverflow() {
+        Instant now = Instant.parse("2026-05-15T12:00:00Z");
+        Duration duration = Duration.ofSeconds(10_000_000_000_000_000L);
+        CountdownState state = new CountdownState(CountdownType.MANUAL, now.plus(duration), duration, "", null);
+
+        assertEquals(duration.getSeconds(), state.remainingSecondsCeil(now));
+        assertEquals(1L, state.remainingSecondsCeil(state.target().minusNanos(1)));
+        assertEquals(0L, state.remainingSecondsCeil(state.target()));
+        assertEquals(0L, state.remainingSecondsCeil(state.target().plusNanos(1)));
+    }
+
+    @Test
     void manualReplacementPublishesCancellationBeforeNewStart() {
         RecordingPublisher publisher = new RecordingPublisher();
         CountdownManager manager = newManager(publisher, state -> true, state -> Optional.empty());

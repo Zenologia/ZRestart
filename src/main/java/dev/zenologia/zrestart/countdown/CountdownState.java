@@ -72,8 +72,11 @@ public final class CountdownState {
     }
 
     public long remainingSecondsCeil(Instant now) {
-        long millis = Math.max(0L, Duration.between(now, this.target).toMillis());
-        return (millis + 999L) / 1000L;
+        Duration left = remaining(now);
+        if (left.isNegative() || left.isZero()) {
+            return 0L;
+        }
+        return left.getSeconds() + (left.getNano() == 0 ? 0L : 1L);
     }
 
     public void delay(Duration duration, Instant now) {
