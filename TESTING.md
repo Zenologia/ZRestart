@@ -222,8 +222,8 @@ Expected result:
 |---|---|---|
 | Native restart | Valid restart script | Countdown reaches zero and calls `Bukkit.restart()` |
 | Player/world saves | Default config | Player and world saves are attempted before restart |
-| Pre-commands continue | `failure-behavior: CONTINUE` with one bad command | Failure logs and restart continues |
-| Pre-commands abort | `failure-behavior: ABORT` with one bad command | Failure logs, abort broadcast sends, restart does not run |
+| Pre-commands continue | `failure-behavior: CONTINUE` with an unknown command | Failure logs and restart continues |
+| Pre-commands abort | `failure-behavior: ABORT` with an unknown command | Failure logs, abort broadcast sends, restart does not run |
 
 ---
 

@@ -284,6 +284,8 @@ pre-restart-commands:
 - Schedule entries accept only `Daily` or full weekday names.
 - Schedule entry reasons are optional and may contain spaces or semicolons after the third `;`.
 - Invalid schedule entries are skipped with configurable console warnings.
+- With `ABORT`, ZRestart skips the remaining commands and cancels the restart if Bukkit returns `false` or throws an exception while dispatching a command. `CONTINUE` logs the failure and moves on.
+- A command can print a usage error and still return a successful dispatch. Check each command in the console before relying on it for a restart.
 - At least one countdown display channel should be enabled.
 - Boss bar `show-from` does not need to appear in `warning-times`.
 - Sound entry `time` values must also appear in `countdown.warning-times`.
