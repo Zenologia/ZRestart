@@ -49,7 +49,7 @@ public final class ZRestartCommand {
         CommandSender sender = context.getSource().getSender();
         ZRestartPlugin plugin = ZRestartPlugin.instance();
         if (plugin == null || !plugin.enabled()) {
-            sender.sendMessage(Component.text("ZRestart is still loading."));
+            sender.sendMessage(Component.text("ZRestart is unavailable. Check the server log for startup errors."));
             return Command.SINGLE_SUCCESS;
         }
 
